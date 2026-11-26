@@ -331,10 +331,43 @@ function vRep(v){
  if(DRAFT)c.appendChild(draftView());
  v.appendChild(c);
  v.appendChild(repMatrix());
+ if(RSEL)v.appendChild(repDetail());
  var l=el('div',{class:'card'},[el('b',null,'저장된 성적서 '+Object.keys(S.reports).length+'건')]);
  Object.keys(S.reports).sort().forEach(function(k){var r=S.reports[k];l.appendChild(el('div',{class:'muted'},r.date+'  '+r.outlet+'  '+r.issue+'  ('+(r.rows||[]).length+'항목)'+(r.purpose==='참고'?' (참고용)':'')))});
  v.appendChild(l)}
 var RY=null,RFM=0,RFK='all';
+var RSEL=null;
+function repsOf(sel){var o=[];Object.keys(S.reports).sort().forEach(function(k){var r=S.reports[k];if(!r||!r.date||r.outlet!==sel.o)return;
+ var y=+r.date.slice(0,4),m=+r.date.slice(5,7),d=+r.date.slice(8,10);if(String(y)===String(sel.y)&&m===sel.m&&d===sel.d)o.push(r)});return o}
+function repCsv(list){var q=function(x){x=String(x==null?'':x);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+ var out=[['채취일','배출구','발급번호','항목','허용기준','측정값','단위','측정시간','구분'].join(',')];
+ list.forEach(function(r){(r.rows||[]).forEach(function(w){out.push([r.date,r.outlet,r.issue,w.item,w.limit,w.value,w.unit,w.time,r.purpose==='참고'?'참고용':''].map(q).join(','))})});
+ return '﻿'+out.join('\r\n')}
+function saveBlob(name,text,type){var b=new Blob([text],{type:type});var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u)},500)}
+function repHtml(list){var e=function(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+ var h='<!doctype html><html><head><meta charset="utf-8"><title>대기측정 성적서</title><style>body{font-family:"Malgun Gothic",sans-serif;margin:24px}h2{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin:6px 0 18px}th,td{border:1px solid #444;padding:5px 8px;font-size:13px;text-align:left}th{background:#eee}.m{color:#333;font-size:13px}</style></head><body>';
+ list.forEach(function(r){h+='<h2>대기측정 성적서 — '+e(r.outlet)+'</h2><div class="m">채취일 '+e(r.date)+' · 발급번호 '+e(r.issue)+(r.purpose==='참고'?' · 참고용':'')+'</div><table><tr><th>항목</th><th>허용기준</th><th>측정값</th><th>단위</th><th>측정시간</th></tr>';
+  (r.rows||[]).forEach(function(w){h+='<tr><td>'+e(w.item)+'</td><td>'+e(w.limit)+'</td><td>'+e(w.value)+'</td><td>'+e(w.unit)+'</td><td>'+e(w.time)+'</td></tr>'});h+='</table>'});
+ return h+'<div class="m">금호석유화학 울산수지공장 · 대기측정 관리 웹앱에 저장된 값 기준(PDF 원본 아님)</div></body></html>'}
+function repPrint(list){var f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+ var d=f.contentWindow.document;d.open();d.write(repHtml(list));d.close();setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){status('인쇄 창을 열지 못했습니다: '+e.message)}setTimeout(function(){document.body.removeChild(f)},4000)},300)}
+function repDetail(){
+ var sel=RSEL,list=repsOf(sel),ds=sel.y+'-'+pad(sel.m)+'-'+pad(sel.d);
+ var c=el('div',{class:'card',id:'repdetail'},[el('b',null,ds+'  '+sel.o+'  성적서 '+list.length+'건')]);
+ if(!list.length){c.appendChild(el('div',{class:'bad'},'이 날짜의 성적서를 찾지 못했습니다'));return c}
+ var nm='성적서_'+sel.o+'_'+ds;
+ c.appendChild(el('div',{class:'row',style:'margin:6px 0'},[
+  el('button',{class:'pri',onclick:function(){saveBlob(nm+'.csv',repCsv(list),'text/csv;charset=utf-8')}},'엑셀(CSV)로 받기'),
+  el('button',{onclick:function(){repPrint(list)}},'인쇄·PDF로 저장'),
+  el('button',{onclick:function(){RSEL=null;render()}},'닫기')]));
+ list.forEach(function(r){
+  c.appendChild(el('div',{class:'muted',style:'margin-top:8px'},'발급번호 '+(r.issue||'-')+(r.purpose==='참고'?' (참고용 측정)':'')+' · 항목 '+(r.rows||[]).length+'개'));
+  var t=el('table');t.appendChild(el('tr',null,['항목','허용기준','측정값','단위','측정시간'].map(function(h){return el('th',null,h)})));
+  (r.rows||[]).forEach(function(w){t.appendChild(el('tr',null,[w.item,w.limit,w.value,w.unit,w.time].map(function(x){return el('td',null,String(x==null?'':x))})))});
+  c.appendChild(el('div',{class:'scroll'},t))});
+ c.appendChild(el('div',{class:'muted',style:'margin-top:6px'},'※ PDF 원본이 아니라 앱에 저장된 읽은 값입니다. 원본 PDF는 미래숲 발행본·드라이브 성적서 폴더에 있습니다.'));
+ return c}
+
 function outKey(o){var m=/^A-(\d+)$/.exec(o);return m?[0,+m[1],o]:[1,0,o]}
 function repMatrix(){
  var ks=Object.keys(S.reports),yrs={},data={};
@@ -356,7 +389,11 @@ function repMatrix(){
  t.appendChild(el('tr',null,hs.map(function(h){return el('th',{style:'white-space:nowrap;word-break:keep-all'},h)})));
  var tot=0;
  outs.forEach(function(o){var cells=[el('td',{style:'white-space:nowrap;font-weight:600'},o)];var n=0;
-  for(var m=1;m<=12;m++){var a=(oy[o][m]||[]).slice().sort(function(a,b){return parseInt(a)-parseInt(b)});n+=a.length;cells.push(el('td',{style:'font-size:12px;min-width:48px'},a.join(', ')))}
+  for(var m=1;m<=12;m++){var a=(oy[o][m]||[]).slice().sort(function(a,b){return parseInt(a)-parseInt(b)});n+=a.length;var td=el('td',{style:'font-size:12px;min-width:48px'});
+   a.forEach(function(tg,i){if(i)td.appendChild(document.createTextNode(', '));
+    (function(o2,m2,tg2){var on=RSEL&&RSEL.o===o2&&RSEL.y===RY&&RSEL.m===m2&&RSEL.d===parseInt(tg2);
+     td.appendChild(el('span',{class:'dayl',title:'눌러서 이 날 성적서 보기',style:'cursor:pointer;text-decoration:underline;color:#0b57d0;padding:1px 2px;border-radius:3px'+(on?';background:#cfe3ff;font-weight:700':''),onclick:function(){RSEL={o:o2,y:RY,m:m2,d:parseInt(tg2)};render();setTimeout(function(){var e=document.getElementById('repdetail');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)}},tg2))})(o,m,tg)});
+   cells.push(td)}
   tot+=n;cells.push(el('td',{style:'white-space:nowrap'},n+'건'));t.appendChild(el('tr',null,cells))});
  c.appendChild(el('div',{class:'vs'},t));
  c.appendChild(el('div',{class:'muted',style:'margin-top:6px'},RY+'년 배출구 '+outs.length+'곳'+(RFK!=='all'?'(전체 '+allOuts+'곳 중 '+(RFM?RFM+'월 ':'')+(RFK==='has'?'측정한 곳':'미측정 곳')+')':'')+', 측정일 표기 '+tot+'건(같은 날 참고용이 함께 있으면 따로 셉니다)'));
