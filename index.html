@@ -435,13 +435,15 @@ function draftView(){
  var iss=el('input',{value:D.issue,size:16,onchange:function(){D.issue=this.value}}),ou=el('input',{value:D.outlet,size:8,onchange:function(){D.outlet=this.value}}),dt=el('input',{type:'date',value:D.date,onchange:function(){D.date=this.value}});
  w.appendChild(el('div',{class:'row'},[el('span',null,'발급번호'),iss,el('span',null,'배출구'),ou,el('span',null,'채취일'),dt]));
  var t=el('table');t.appendChild(el('tr',null,['항목','허용기준','측정값','단위','측정시간'].map(function(h){return el('th',null,h)})));
- D.rows.forEach(function(r){t.appendChild(el('tr',null,[r.item,r.limit,r.value,r.unit,r.time].map(function(x){return el('td',null,String(x))})))});
+ D.rows.forEach(function(r){if(r.manual){var mk=function(f,w){return el('td',null,el('input',{value:String(r[f]),size:w,onchange:function(){r[f]=(f==='limit')?(parseFloat(this.value)||0):this.value}}))};t.appendChild(el('tr',null,[mk('item',26),mk('limit',6),mk('value',8),mk('unit',8),mk('time',12)]));return}
+  t.appendChild(el('tr',null,[r.item,r.limit,r.value,r.unit,r.time].map(function(x){return el('td',null,String(x))})))});
  w.appendChild(el('div',{class:'scroll',style:'margin:8px 0'},t));
  if(!D.rows.length)w.appendChild(el('div',{class:'bad'},'측정 항목을 읽지 못했습니다. 양식이 다른 PDF일 수 있습니다.'));
+ w.appendChild(el('button',{onclick:function(){D.rows.push({item:'다환방향족탄화수소류(벤조(a)피렌으로서)',limit:0.05,unit:'㎎/s㎥',value:'불검출',time:'',manual:true});render()}},'스캔본: 항목 직접 추가'));
  w.appendChild(el('button',{class:'pri',onclick:function(){
   if(!D.outlet||!D.date){status('배출구와 채취일을 확인하세요');return}
   var id=(D.date+'_'+D.outlet+'_'+(D.issue||D.file)).replace(/[^\w\-가-힣]/g,'');
-  var o={date:D.date,outlet:D.outlet,issue:D.issue,rows:D.rows,file:D.file};S.reports[id]=o;save('reports',id,o);DRAFT=null;status('저장했습니다');render()}},'확인 후 저장'));
+  var o={date:D.date,outlet:D.outlet,issue:D.issue,rows:D.rows.map(function(r){return {item:r.item,limit:r.limit,unit:r.unit,value:r.value,time:r.time}}),file:D.file};S.reports[id]=o;save('reports',id,o);DRAFT=null;status('저장했습니다');render()}},'확인 후 저장'));
  return w}
 /* 조회 */
 var QO='',QI='',QF='',QT='';
