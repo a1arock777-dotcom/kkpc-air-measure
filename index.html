@@ -73,7 +73,7 @@ tr.blu td{background:#cfe8ff !important;color:#1f1e1b !important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-var DB=null, S={sched:{},fuel:{},reports:{},log:[]}, tab='sched', ym=new Date(), sel=null, role='금호';
+var DB=null, S={sched:{},fuel:{},reports:{},notes:{},log:[]}, tab='sched', ym=new Date(), sel=null, role='금호';
 ym=new Date(2026,10,1);
 var P={year:2026,outlets:{}};
 var CYC=['연1회','반기1회','분기1회','월2회','측정면제'];
@@ -120,7 +120,7 @@ var ME={email:'',role:'',admin:false};
 function init(){
  render();
  status('공유 저장소에 연결됨 · '+ME.email);
- [['schedule','sched'],['fuel','fuel'],['reports','reports']].forEach(function(p){
+ [['schedule','sched'],['fuel','fuel'],['reports','reports'],['outnotes','notes']].forEach(function(p){
   DB.collection(p[0]).onSnapshot(function(snap){var o={};rowsOf(snap).forEach(function(r){o[r.id]=r.v});S[p[1]]=o;safeRender()},function(e){status('읽기 실패('+p[0]+'): '+e.message)})});
 }
 var PEND=false;
@@ -481,7 +481,7 @@ function vRemain(v){
    else{var un=per.filter(function(p){for(var m=p[0];m<=p[1];m++)if(mon[m])return false;return true});left=un.length;
     if(un.length){var p=un[0],last=new Date(Y,p[1],0);dl=key(Y,p[1]-1,last.getDate());over=dl<today}}
    var noteTxt=(it.n==='THC'&&{'A-109':1,'A-110':1,'A-154':1,'A-155':1}[o])?'생기팀 요청 월1회 측정중':'';
-   rows.push({o:o,desc:O.desc,ab:ABT[o]||'',n:it.n,c:it.c,cnt:cnt,req:req,ds:ds,left:left,dl:dl,over:over,sc:scd,vs:(RMSCH&&scd.length>0&&left===0),note:noteTxt})})});
+   rows.push({o:o,desc:O.desc,ab:ABT[o]||'',n:it.n,c:it.c,cnt:cnt,req:req,ds:ds,left:left,dl:dl,over:over,sc:scd,vs:(RMSCH&&scd.length>0&&left===0),note:noteTxt,on:((S.notes[o]&&S.notes[o].text)||'')})})});
  var shown=rows.filter(function(r){return (RMALL||r.left>0)&&rmMatch(r)});
  var nLeft=rows.filter(function(r){return r.left>0}).length,nOver=rows.filter(function(r){return r.left>0&&r.over}).length;
  var c=el('div',{class:'card'},[el('b',null,Y+'년 잔여측정 현황'),
@@ -489,12 +489,19 @@ function vRemain(v){
   el('div',{class:'row',style:'margin:8px 0'},[el('input',{type:'text',placeholder:'배출구·시설명·항목 검색',value:RMQ,onchange:function(){RMQ=this.value;render()}}),
    el('label',null,[el('input',{type:'checkbox',checked:RMALL?'checked':null,onchange:function(){RMALL=this.checked;render()}}),' 완료 항목 포함']),
    el('label',null,[el('input',{type:'checkbox',checked:RMSCH?'checked':null,onchange:function(){RMSCH=this.checked;render()}}),' 일정 등록분 포함'])])]);
- var t=el('table',{class:'grid'});t.appendChild(el('tr',null,['배출구','배출시설명','방지시설명','항목','측정주기','현재','측정일','남은 측정','마감(까지)'].map(function(h){return el('th',{style:'white-space:nowrap'},h)})));
+ if(ME.admin){var nOut=el('input',{type:'text',placeholder:'배출구(예: A-128)',size:10}),nTxt=el('input',{type:'text',placeholder:'비고(예: 미설치 — 2026년 미가동)',size:30});
+  c.appendChild(el('div',{class:'row',style:'margin:8px 0'},[el('span',{class:'muted'},'배출구 비고'),nOut,nTxt,
+   el('button',{onclick:function(){var o=nOut.value.trim().toUpperCase().replace(/^(\d+)$/,'A-$1');if(!/^A-\d+$/.test(o)||!P.outlets[o]){status('허가서에 있는 배출구 번호를 입력하세요');return}
+    var tx=nTxt.value.trim();if(!tx){del('outnotes',o);status(o+' 비고를 지웠습니다');return}
+    save('outnotes',o,{text:tx,by:ME.email,at:new Date().toISOString()});status(o+' 비고를 저장했습니다')}},'비고 저장')]));
+  var ks=Object.keys(S.notes).sort(function(a,b){return outNo(a)-outNo(b)});
+  if(ks.length)c.appendChild(el('div',{class:'muted'},'등록된 비고: '+ks.map(function(k){return k+' '+S.notes[k].text}).join(' / ')))}
+ var t=el('table',{class:'grid'});t.appendChild(el('tr',null,['배출구','배출시설명','방지시설명','항목','측정주기','현재','측정일','남은 측정','마감(까지)','비고'].map(function(h){return el('th',{style:'white-space:nowrap'},h)})));
  shown.forEach(function(r){var md=r.ds.map(function(d){return +d.slice(5,7)+'/'+(+d.slice(8,10))}).join(', ');
   var st=r.left===0?(r.vs?'완료(일정 포함)':'완료'):(r.left+'회');
   var dlTxt=r.left===0?'-':(r.dl+(r.over?' ⚠ 기한 경과':''));
   var extra=(r.sc.length?' · 예정 '+r.sc.map(function(d){return +d.slice(5,7)+'/'+(+d.slice(8,10))}).join(', '):'')+(r.note?' · '+r.note:'');
-  var tr=el('tr',r.left===0?{class:'blu'}:null,[r.o,r.desc,r.ab,r.n,r.c,r.cnt+'/'+r.req+'회',(md||'-')+extra,st,dlTxt].map(function(z,i){return el('td',{style:(i===8&&r.over&&r.left>0)?'color:#b3261e;font-weight:600;white-space:nowrap':(i===0||i===4||i===5||i===7||i===8?'white-space:nowrap':'')},String(z))}));
+  var tr=el('tr',r.left===0?{class:'blu'}:null,[r.o,r.desc,r.ab,r.n,r.c,r.cnt+'/'+r.req+'회',(md||'-')+extra,st,dlTxt,r.on].map(function(z,i){return el('td',{style:(i===8&&r.over&&r.left>0)?'color:#b3261e;font-weight:600;white-space:nowrap':(i===0||i===4||i===5||i===7||i===8?'white-space:nowrap':'')},String(z))}));
   t.appendChild(tr)});
  c.appendChild(el('div',{class:'vs'},t));
  if(!shown.length)c.appendChild(el('div',{class:'muted'},'조건에 맞는 항목이 없습니다.'));
