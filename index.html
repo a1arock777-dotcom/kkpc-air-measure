@@ -73,7 +73,7 @@ tr.blu td{background:#cfe8ff !important;color:#1f1e1b !important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
-var DB=null, S={sched:{},fuel:{},reports:{},notes:{},log:[]}, tab='sched', ym=new Date(), sel=null, role='금호';
+var DB=null, S={sched:{},fuel:{},reports:{},cfg:{},notes:{},log:[]}, tab='sched', ym=new Date(), sel=null, role='금호';
 ym=new Date(2026,10,1);
 var P={year:2026,outlets:{}};
 var CYC=['연1회','반기1회','분기1회','월2회','측정면제'];
@@ -120,8 +120,8 @@ var ME={email:'',role:'',admin:false};
 function init(){
  render();
  status('공유 저장소에 연결됨 · '+ME.email);
- [['schedule','sched'],['fuel','fuel'],['reports','reports'],['outnotes','notes']].forEach(function(p){
-  DB.collection(p[0]).onSnapshot(function(snap){var o={};rowsOf(snap).forEach(function(r){o[r.id]=r.v});S[p[1]]=o;safeRender()},function(e){status('읽기 실패('+p[0]+'): '+e.message)})});
+ [['schedule','sched'],['fuel','fuel'],['reports','reports'],['config','cfg']].forEach(function(p){
+  DB.collection(p[0]).onSnapshot(function(snap){var o={};rowsOf(snap).forEach(function(r){o[r.id]=r.v});S[p[1]]=o;if(p[1]==='cfg'){try{S.notes=JSON.parse((o.outnotes&&o.outnotes.json)||'{}')}catch(e){S.notes={}}}safeRender()},function(e){status('읽기 실패('+p[0]+'): '+e.message)})});
 }
 var PEND=false;
 function safeRender(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&$('#view').contains(a)){PEND=true;return}render()}
@@ -492,8 +492,8 @@ function vRemain(v){
  if(ME.admin){var nOut=el('input',{type:'text',placeholder:'배출구(예: A-128)',size:10}),nTxt=el('input',{type:'text',placeholder:'비고(예: 미설치 — 2026년 미가동)',size:30});
   c.appendChild(el('div',{class:'row',style:'margin:8px 0'},[el('span',{class:'muted'},'배출구 비고'),nOut,nTxt,
    el('button',{onclick:function(){var o=nOut.value.trim().toUpperCase().replace(/^(\d+)$/,'A-$1');if(!/^A-\d+$/.test(o)||!P.outlets[o]){status('허가서에 있는 배출구 번호를 입력하세요');return}
-    var tx=nTxt.value.trim();if(!tx){del('outnotes',o);status(o+' 비고를 지웠습니다');return}
-    save('outnotes',o,{text:tx,by:ME.email,at:new Date().toISOString()});status(o+' 비고를 저장했습니다')}},'비고 저장')]));
+    var tx=nTxt.value.trim(),nn=JSON.parse(JSON.stringify(S.notes||{}));if(tx)nn[o]={text:tx};else delete nn[o];
+    save('config','outnotes',{json:JSON.stringify(nn)});status(o+(tx?' 비고를 저장했습니다':' 비고를 지웠습니다'))}},'비고 저장')]));
   var ks=Object.keys(S.notes).sort(function(a,b){return outNo(a)-outNo(b)});
   if(ks.length)c.appendChild(el('div',{class:'muted'},'등록된 비고: '+ks.map(function(k){return k+' '+S.notes[k].text}).join(' / ')))}
  var t=el('table',{class:'grid'});t.appendChild(el('tr',null,['배출구','배출시설명','방지시설명','항목','측정주기','현재','측정일','남은 측정','마감(까지)','비고'].map(function(h){return el('th',{style:'white-space:nowrap'},h)})));
