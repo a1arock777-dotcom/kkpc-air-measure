@@ -107,7 +107,7 @@ function flat(prefix){var a=[];Object.keys(S.sched).sort().forEach(function(k){i
 
 var TABS=[['sched','일정'],['fuel','연료사용량'],['rep','성적서'],['q','배출구별 조회'],['rm','올해 잔여측정']];
 function $(s){return document.querySelector(s)}
-function el(t,a,c){var e=document.createElement(t);if(a)for(var k in a){if(k==='class')e.className=a[k];else if(k.slice(0,2)==='on')e[k]=a[k];else e.setAttribute(k,a[k])}
+function el(t,a,c){var e=document.createElement(t);if(a)for(var k in a){if(k==='class')e.className=a[k];else if(k.slice(0,2)==='on')e[k]=a[k];else if(a[k]!=null&&a[k]!==false)e.setAttribute(k,a[k])}
  (Array.isArray(c)?c:(c==null?[]:[c])).forEach(function(x){e.appendChild(typeof x==='string'||typeof x==='number'?document.createTextNode(x):x)});return e}
 function pad(n){return (n<10?'0':'')+n}
 function key(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d)}
