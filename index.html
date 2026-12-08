@@ -74,7 +74,7 @@ tr.blu td{background:#cfe8ff !important;color:#1f1e1b !important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 var DB=null, S={sched:{},fuel:{},reports:{},cfg:{},notes:{},log:[]}, tab='sched', ym=new Date(), sel=null, role='금호';
-ym=new Date(2026,10,1);
+ym=new Date(ym.getFullYear(),ym.getMonth(),1);
 var P={year:2026,outlets:{}};
 var CYC=['연1회','반기1회','분기1회','월2회','측정면제'];
 var SHORT={'연1회':'연1','반기1회':'반기','분기1회':'분기','월2회':'월2','측정면제':'면제'};
