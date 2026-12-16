@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>자료 보관함</title>
+<style>body{margin:0;font:16px/1.6 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f6f7f9;color:#1c2430;word-break:keep-all}@media (prefers-color-scheme:dark){body{background:#12161c;color:#e6ebf2}#lk{background:#1b222b!important;border-color:#313b48!important}#lk input{background:#12161c;color:#e6ebf2;border-color:#313b48}}
+#lk{max-width:380px;margin:18vh auto 0;background:#fff;border:1px solid #d9dee6;border-radius:14px;padding:22px}#lk h1{font-size:18px;margin:0 0 6px}#lk p{font-size:13px;opacity:.75;margin:0 0 12px}
+#lk input[type=password]{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #c9d0da;border-radius:8px}#lk button{margin-top:10px;width:100%;font:inherit;padding:10px;border:0;border-radius:8px;background:#0b6bcb;color:#fff;font-weight:700;cursor:pointer}#lk label{display:block;font-size:13px;margin-top:8px}#er{color:#b42318;font-size:13px;min-height:20px;margin-top:6px}</style></head>
+<body><form id="lk" style="display:none"><h1>비밀번호를 입력하세요</h1><p>이 자료는 잠겨 있습니다. 비밀번호를 아는 사람만 볼 수 있습니다.</p><input id="pw" type="password" autocomplete="current-password" autofocus><label><input type="checkbox" id="rm" checked> 이 기기에서 기억하기</label><button>열기</button><div id="er"></div></form>
+<script>
+(function(){var SALT=Uint8Array.from(atob('GgGbXkHJ0ZRml12XVTgi/g=='),function(c){return c.charCodeAt(0)}),IT=310000,key=null,te=new TextEncoder(),td=new TextDecoder(),cache={};
+var q=new URLSearchParams(location.search),page=q.get('p')||'index.html';if(!/^[\w\-./]+$/.test(page)||page.indexOf('..')>=0)page='index.html';window.__page=page;
+function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+function fname(p){var a=te.encode(p),b=new Uint8Array(SALT.length+a.length);b.set(SALT);b.set(a,SALT.length);return crypto.subtle.digest('SHA-256',b).then(function(h){return 'e/'+hex(h).slice(0,24)+'.bin'})}
+function raw(p){return fname(p).then(function(f){return fetch(f)}).then(function(r){if(!r.ok)throw new Error('nf');return r.arrayBuffer()}).then(function(b){return crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(b,0,12)},key,new Uint8Array(b,12))})}
+function norm(u){return new URL(u,'https://x/'+page).pathname.slice(1)}
+window.__dec=function(u,kind){var p=norm(u);if(kind=='blob')return raw(p).then(function(b){return URL.createObjectURL(new Blob([b],{type:'image/webp'}))});if(!cache[p])cache[p]=raw(p).then(function(b){return td.decode(b)});return cache[p].then(function(t){return kind=='json'?JSON.parse(t):t})};
+function derive(pw){return crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']).then(function(k){return crypto.subtle.deriveKey({name:'PBKDF2',salt:SALT,iterations:IT,hash:'SHA-256'},k,{name:'AES-GCM',length:256},true,['decrypt'])})}
+function check(){return raw('__check').then(function(){return true},function(){return false})}
+function txt(p){return raw(p).then(function(b){return td.decode(b)})}
+function render(){txt(page).catch(function(){page='index.html';window.__page=page;return txt(page)}).then(function(t){var d=new DOMParser().parseFromString(t,'text/html');document.title=d.title;
+ [].forEach.call(document.head.querySelectorAll('style'),function(s){s.remove()});[].forEach.call(d.head.querySelectorAll('style'),function(s){document.head.appendChild(document.importNode(s,true))});
+ var sc=[].slice.call(d.querySelectorAll('script'));sc.forEach(function(s){s.remove()});document.body.className=d.body.className;document.body.innerHTML=d.body.innerHTML;
+ sc.forEach(function(s){var n=document.createElement('script');n.textContent=s.textContent;document.body.appendChild(n)});
+ if(location.hash){var el=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(el)el.scrollIntoView()}})}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(!a)return;var h=a.getAttribute('href')||a.getAttribute('xlink:href');if(!h||/^(https?:|mailto:|tel:|#)/.test(h))return;e.preventDefault();var u=new URL(h,'https://x/'+page);location.href=location.pathname+'?p='+encodeURIComponent(u.pathname.slice(1))+u.hash});
+function start(){var s=null;try{s=localStorage.getItem('iepk')}catch(e){}
+ var p=s?crypto.subtle.importKey('raw',Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)}),'AES-GCM',true,['decrypt']).then(function(k){key=k;return check()}):Promise.resolve(false);
+ p.then(function(ok){if(ok)return render();document.getElementById('lk').style.display='block'}).catch(function(){document.getElementById('lk').style.display='block'})}
+document.getElementById('lk').addEventListener('submit',function(e){e.preventDefault();var er=document.getElementById('er');er.textContent='확인 중…';derive(document.getElementById('pw').value.trim()).then(function(k){key=k;return check()}).then(function(ok){if(!ok){er.textContent='비밀번호가 맞지 않습니다.';return}
+ if(document.getElementById('rm').checked)crypto.subtle.exportKey('raw',key).then(function(r){try{localStorage.setItem('iepk',btoa(String.fromCharCode.apply(null,new Uint8Array(r))))}catch(e){}});render()})});
+start()})();
+</script></body></html>
